@@ -1,15 +1,205 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-lcars-theme="nemesis">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LCARS Ship Control</title>
+    <title>U.S.S. HONG KONG NCC-2795 // EPS Control</title>
   </head>
-  <body style="background: #000; color: #ff9900; margin: 0; padding: 16px;">
-    <main id="app">
-      <h1>USS HONG KONG - ENGINEERING</h1>
-      <lcars-button id="btn-alert" color="orange">CONDITION: NORMAL</lcars-button>
-    </main>
+  <body>
+    <lcars-frame
+      id="main-frame"
+      theme="nemesis"
+      main-label="ENGINEERING & ILLUMINATION TELEMETRY"
+      sidebar-label="POWER & LINK CONTROLS"
+    >
+      <lcars-elbow
+        id="elbow-top"
+        slot="elbow-tl"
+        orientation="top-left"
+        heading="EPS-47"
+        label="NCC-2795"
+      ></lcars-elbow>
+
+      <div id="top-bar-text" slot="top-bar">U.S.S. HONG KONG // NCC-2795 // EPS ILLUMINATION CONTROL</div>
+
+      <div slot="sidebar" class="sidebar-stack">
+        <lcars-button id="btn-connect" shape="rect" sound="acknowledge" color="primary">
+          CONNECT
+        </lcars-button>
+        <lcars-button id="btn-disconnect" shape="rect" sound="deny" disabled>
+          DISCONNECT
+        </lcars-button>
+        <lcars-button id="btn-sim" shape="rect" sound="input" color="secondary">
+          SIMULATE
+        </lcars-button>
+        <lcars-button id="btn-power-on" shape="rect" sound="acknowledge" color="accent" disabled>
+          MAIN POWER ON
+        </lcars-button>
+        <lcars-button id="btn-power-off" shape="rect" sound="warning" color="warning" disabled>
+          MAIN POWER OFF
+        </lcars-button>
+      </div>
+
+      <div slot="main" class="main-stack">
+        <!-- Subspace Link & Alert Condition -->
+        <lcars-panel heading="SHIP STATUS & ALERT CONDITION" subtitle="BRIDGE / ENGINEERING SYNC">
+          <div class="telemetry-row">
+            <lcars-status-pill
+              id="link-pill"
+              status="offline"
+              code="BLE"
+              label="LINK OFFLINE"
+            ></lcars-status-pill>
+            <lcars-status-pill
+              id="reactor-pill"
+              status="offline"
+              code="EPS"
+              label="MAIN POWER OFF"
+            ></lcars-status-pill>
+            <lcars-status-pill
+              id="alert-pill"
+              status="nominal"
+              code="COND"
+              label="CONDITION GREEN"
+            ></lcars-status-pill>
+          </div>
+
+          <div class="control-row">
+            <lcars-button id="btn-cond-green" sound="acknowledge" color="primary" disabled>
+              CONDITION GREEN
+            </lcars-button>
+            <lcars-button id="btn-cond-yellow" sound="warning" color="warning" disabled>
+              YELLOW ALERT
+            </lcars-button>
+            <lcars-button id="btn-cond-red" sound="alert" color="alert" disabled>
+              RED ALERT
+            </lcars-button>
+          </div>
+          <p id="error-text" class="error-readout" hidden></p>
+        </lcars-panel>
+
+        <!-- Propulsion & Continuous Warp Throttle -->
+        <lcars-panel heading="PROPULSION // WARP & IMPULSE THROTTLE" subtitle="CONTINUOUS NACELLE MODULATION">
+          <div class="telemetry-row">
+            <lcars-readout
+              id="readout-warp"
+              label="WARP FACTOR"
+              value="0.0"
+              unit="WF"
+              precision="1"
+            ></lcars-readout>
+            <lcars-readout
+              id="readout-pulse"
+              label="NACELLE CYCLE"
+              value="0"
+              unit="MS"
+              precision="0"
+            ></lcars-readout>
+            <lcars-readout
+              id="readout-temp"
+              label="PLASMA CONDUIT"
+              value="310"
+              unit="K"
+              precision="0"
+            ></lcars-readout>
+          </div>
+
+          <div class="gauge-row">
+            <lcars-bargraph
+              id="gauge-eps"
+              label="EPS POWER OUTPUT"
+              value="0"
+              min="0"
+              max="100"
+              segments="16"
+              warning-threshold="75"
+              alert-threshold="90"
+              show-value
+              unit="%"
+            ></lcars-bargraph>
+            <lcars-bargraph
+              id="gauge-field"
+              label="SUBSPACE FIELD INTEGRITY"
+              value="0"
+              min="0"
+              max="100"
+              segments="16"
+              warning-threshold="80"
+              alert-threshold="95"
+              show-value
+              unit="%"
+            ></lcars-bargraph>
+          </div>
+
+          <div class="throttle-box">
+            <div class="throttle-header">
+              <span id="throttle-readout" class="throttle-label">DRIVE: IMPULSE (0.0)</span>
+              <lcars-button id="btn-impulse" sound="chirp" color="secondary" disabled>
+                IMPULSE
+              </lcars-button>
+            </div>
+            <input
+              id="warp-slider"
+              class="warp-slider"
+              type="range"
+              min="0"
+              max="8"
+              step="0.5"
+              value="0"
+              aria-label="Warp factor throttle from 0 to 8"
+              disabled
+            />
+            <div class="warp-scale" aria-hidden="true">
+              <span>0 / IMP</span>
+              <span>1</span>
+              <span>2</span>
+              <span>3</span>
+              <span>4</span>
+              <span>5</span>
+              <span>6</span>
+              <span>7</span>
+              <span>8</span>
+            </div>
+          </div>
+        </lcars-panel>
+
+        <!-- Hull, Navigation & Tactical Lighting -->
+        <lcars-panel heading="AUXILIARY HULL & TACTICAL SYSTEMS" subtitle="INDEPENDENT SUBSYSTEMS">
+          <div class="control-row">
+            <lcars-button id="btn-windows" sound="input" color="primary" disabled>
+              HULL WINDOWS: OFF
+            </lcars-button>
+            <lcars-button id="btn-strobes" sound="input" color="secondary" disabled>
+              NAV STROBES: OFF
+            </lcars-button>
+            <lcars-button id="btn-torp-arm" sound="warning" color="warning" disabled>
+              TORPEDO BAY: SAFE
+            </lcars-button>
+            <lcars-button id="btn-torp-fire" sound="none" color="alert" disabled>
+              FIRE PHOTON
+            </lcars-button>
+          </div>
+        </lcars-panel>
+
+        <!-- Live Channel Allocation Matrix -->
+        <lcars-panel heading="EPS CHANNEL ALLOCATION MATRIX" subtitle="DYNAMIC PIN MAPPING PER VESSEL">
+          <lcars-table
+            id="channel-table"
+            label="EPS LED Channel Allocation"
+            header-style="band"
+          ></lcars-table>
+        </lcars-panel>
+      </div>
+
+      <div slot="footer-readout" id="footer-status">U.S.S. HONG KONG // NCC-2795 // MAIN POWER OFF</div>
+      <lcars-elbow
+        id="elbow-bottom"
+        slot="elbow-bl"
+        orientation="bottom-left"
+        label="NCC-2795"
+      ></lcars-elbow>
+    </lcars-frame>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
