@@ -1,15 +1,13 @@
 import { shipStore } from '../store/shipStore';
 import { parseShipConfigJson } from './protocol';
 
-// UUIDs must match the ESP32 GATT server configuration
+// Entry point service UUID required by Web Bluetooth API
 export const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-export const LED_CHAR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
-export const CONFIG_CHAR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a9';
 export const DEVICE_NAME_PREFIX = 'USS_';
 
 class BleManager {
   private device: BluetoothDevice | null = null;
-  private ledCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
+  private commandCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
   private writeQueue: Promise<void> = Promise.resolve();
 
   async connect(): Promise<void> {
@@ -37,10 +35,32 @@ class BleManager {
       }
 
       const service = await server.getPrimaryService(SERVICE_UUID);
-      this.ledCharacteristic = await service.getCharacteristic(LED_CHAR_UUID);
 
-      // Read ship metadata and pin assignments if exposed by the ESP32 firmware
-      await this.loadShipConfig(service, device.name ?? null);
+      // Discover characteristics dynamically instead of hardcoding every UUID
+      const characteristics = await service.getCharacteristics();
+      const writableChar = characteristics.find(
+        (c) => c.properties.write || c.properties.writeWithoutResponse
+      );
+      const readableChar = characteristics.find((c) => c.properties.read);
+
+      if (!writableChar) {
+        throw new Error('No writable LED control characteristic found on device.');
+      }
+
+      this.commandCharacteristic = writableChar;
+
+      if (readableChar) {
+        await this.loadShipConfigFromCharacteristic(readableChar, device.name ?? null);
+      } else {
+        shipStore.getState().applyShipConfig(
+          {
+            shipName: device.name ?? 'U.S.S. HONG KONG',
+            registry: 'NCC-2795',
+            eraTag: 'NCC-2795',
+          },
+          device.name ?? null
+        );
+      }
 
       shipStore.getState().setConnection('connected', device.name ?? 'U.S.S. HONG KONG');
     } catch (err) {
@@ -50,12 +70,11 @@ class BleManager {
     }
   }
 
-  private async loadShipConfig(
-    service: BluetoothRemoteGATTService,
+  private async loadShipConfigFromCharacteristic(
+    configChar: BluetoothRemoteGATTCharacteristic,
     bleDeviceName: string | null
   ): Promise<void> {
     try {
-      const configChar = await service.getCharacteristic(CONFIG_CHAR_UUID);
       const dataView = await configChar.readValue();
       const decoder = new TextDecoder('utf-8');
       const rawJson = decoder.decode(dataView);
@@ -66,7 +85,7 @@ class BleManager {
         return;
       }
     } catch {
-      // Fallback gracefully when firmware does not provide CONFIG_CHAR_UUID yet
+      // Fallback to default ship identity if reading/parsing fails
     }
 
     shipStore.getState().applyShipConfig(
@@ -86,21 +105,18 @@ class BleManager {
   }
 
   private handleDisconnect = (): void => {
-    this.ledCharacteristic = null;
+    this.commandCharacteristic = null;
     shipStore.getState().setConnection('disconnected');
     shipStore.getState().setMainPowerOn(false);
     shipStore.getState().setAlertCondition('green');
   };
 
-  /**
-   * Queues GATT write operations to prevent "GATT operation already in progress" errors.
-   */
   sendCommand(cmd: string): Promise<void> {
     this.writeQueue = this.writeQueue.then(async () => {
-      if (!this.ledCharacteristic) return;
+      if (!this.commandCharacteristic) return;
       try {
         const encoder = new TextEncoder();
-        await this.ledCharacteristic.writeValue(encoder.encode(cmd));
+        await this.commandCharacteristic.writeValue(encoder.encode(cmd));
       } catch (err) {
         console.error('BLE Write Error:', err);
         shipStore.getState().setError('Failed to transmit command over BLE.');
