@@ -1,10 +1,12 @@
-import { playLcarsSound, type LcarsSoundPreset } from '@no42-org/lcars-47';
+import { playLcarsSound, type LcarsSoundType } from '@no42-org/lcars-47';
 
 let sharedAudioCtx: AudioContext | null = null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
 
   if (!sharedAudioCtx) {
@@ -16,7 +18,7 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-export function playUiPreset(preset: LcarsSoundPreset): void {
+export function playUiPreset(preset: LcarsSoundType): void {
   try {
     playLcarsSound(preset);
   } catch {
@@ -34,7 +36,7 @@ export function playPhotonTorpedoSound(): void {
 
   const now = ctx.currentTime;
 
-  // 1. Sub-bass launch thump
+  // Sub-bass launch thump
   const subOsc = ctx.createOscillator();
   const subGain = ctx.createGain();
   subOsc.type = 'sine';
@@ -50,7 +52,7 @@ export function playPhotonTorpedoSound(): void {
   subOsc.start(now);
   subOsc.stop(now + 0.4);
 
-  // 2. Characteristic rising photon warble / discharge sweep
+  // Rising photon discharge sweep
   const sweepOsc = ctx.createOscillator();
   const filter = ctx.createBiquadFilter();
   const sweepGain = ctx.createGain();

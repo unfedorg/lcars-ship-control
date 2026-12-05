@@ -30,7 +30,7 @@ export interface ShipState {
   setConnection: (status: ConnectionStatus, deviceName?: string | null) => void;
   applyShipConfig: (config: ShipConfigPayload, bleDeviceName?: string | null) => void;
   setMainPowerOn: (on: boolean) => void;
-  setAlertCondition: (condition: AlertCondition) => void;
+  setAlertCondition: (condition: AlertCondition) => Promise<void>;
   setError: (msg: string | null) => void;
   powerUpSequence: () => Promise<void>;
   powerDownSequence: () => Promise<void>;
@@ -55,10 +55,10 @@ export function computeWarpProfile(factor: number): NacelleTimingProfile {
   }
 
   const t = clamped / 8;
-  const onMs = Math.round(340 - t * 285);     // 340ms -> 55ms
-  const offMs = Math.round(920 - t * 835);    // 920ms -> 85ms
-  const fadeMs = Math.round(360 - t * 315);   // 360ms -> 45ms
-  const brightness = Math.round(165 + t * 90); // 165 -> 255
+  const onMs = Math.round(340 - t * 285);
+  const offMs = Math.round(920 - t * 835);
+  const fadeMs = Math.round(360 - t * 315);
+  const brightness = Math.round(165 + t * 90);
 
   return { onMs, offMs, fadeMs, brightness };
 }
@@ -103,7 +103,18 @@ export const shipStore = createStore<ShipState>((set, get) => {
     for (const patch of patches) {
       const base = updated[patch.ch];
       if (!base) continue;
-      const merged: LedChannelConfig = { ...base, ...patch };
+      const merged: LedChannelConfig = {
+        ch: base.ch,
+        pin: patch.pin ?? base.pin,
+        gpio: patch.gpio !== undefined ? patch.gpio : base.gpio,
+        role: patch.role ?? base.role,
+        system: patch.system ?? base.system,
+        mode: patch.mode ?? base.mode,
+        onMs: patch.onMs ?? base.onMs,
+        offMs: patch.offMs ?? base.offMs,
+        fadeMs: patch.fadeMs ?? base.fadeMs,
+        brightness: patch.brightness ?? base.brightness,
+      };
       updated[patch.ch] = merged;
       changedList.push(merged);
     }
@@ -134,7 +145,7 @@ export const shipStore = createStore<ShipState>((set, get) => {
     setConnection: (status, deviceName = null) => {
       if (status === 'disconnected') {
         set({
-          status,
+          status: 'disconnected',
           deviceName: null,
           ship: { ...DEFAULT_SHIP_IDENTITY },
           mainPowerOn: false,
@@ -149,19 +160,27 @@ export const shipStore = createStore<ShipState>((set, get) => {
         });
       } else if (status === 'simulated') {
         set({
-          status,
+          status: 'simulated',
           deviceName: deviceName ?? 'SIM-NCC-2795',
           ship: { ...DEFAULT_SHIP_IDENTITY },
           errorMessage: null,
           channels: buildInitialChannels(),
         });
       } else {
-        set({ status, deviceName, errorMessage: null });
+        set({
+          status,
+          deviceName,
+          errorMessage: null,
+        });
       }
     },
 
     applyShipConfig: (config, bleDeviceName = null) => {
-      const shipName = (config.shipName || bleDeviceName || DEFAULT_SHIP_IDENTITY.shipName).trim();
+      const shipName = (
+        config.shipName ||
+        bleDeviceName ||
+        DEFAULT_SHIP_IDENTITY.shipName
+      ).trim();
       const registry = (config.registry || DEFAULT_SHIP_IDENTITY.registry).trim();
       const eraTag = (config.eraTag || registry || DEFAULT_SHIP_IDENTITY.eraTag).trim();
 
@@ -173,15 +192,12 @@ export const shipStore = createStore<ShipState>((set, get) => {
 
     setMainPowerOn: (mainPowerOn) => set({ mainPowerOn }),
 
-    setAlertCondition: (alertCondition) => set({ alertCondition }),
-
     setError: (errorMessage) => set({ errorMessage }),
 
     powerUpSequence: async () => {
       if (get().isPoweringUp || get().mainPowerOn) return;
       set({ isPoweringUp: true, errorMessage: null });
 
-      // Step 1: Habitation & hull windows
       set({ cabinWindowsOn: true });
       await applyChannelPatches([
         { ch: 6, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 210 },
@@ -189,7 +205,6 @@ export const shipStore = createStore<ShipState>((set, get) => {
       ]);
       await wait(450);
 
-      // Step 2: Navigational deflector amber & navigation strobes
       set({ navStrobesOn: true });
       await applyChannelPatches([
         { ch: 4, mode: 'pulse', onMs: 400, offMs: 400, fadeMs: 300, brightness: 185 },
@@ -199,8 +214,12 @@ export const shipStore = createStore<ShipState>((set, get) => {
       ]);
       await wait(450);
 
-      // Step 3: Impulse drive & warp nacelles standby
-      set({ mainPowerOn: true, isPoweringUp: false, warpFactor: 0, alertCondition: 'green' });
+      set({
+        mainPowerOn: true,
+        isPoweringUp: false,
+        warpFactor: 0,
+        alertCondition: 'green',
+      });
       await applyChannelPatches([
         { ch: 0, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 110 },
         { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 110 },
