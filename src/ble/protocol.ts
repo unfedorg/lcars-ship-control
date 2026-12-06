@@ -41,6 +41,9 @@ export const DEFAULT_SHIP_IDENTITY: ShipIdentity = {
   eraTag: 'NCC-2795',
 };
 
+/**
+ * Usable output pins on the ESP32 board (excluding input-only pins D34/D35/VP/VN).
+ */
 export const USABLE_LED_PINS: ReadonlyArray<{ pin: string; gpio: number }> = [
   { pin: 'D2', gpio: 2 },
   { pin: 'D4', gpio: 4 },
@@ -59,19 +62,17 @@ export const USABLE_LED_PINS: ReadonlyArray<{ pin: string; gpio: number }> = [
   { pin: 'D27', gpio: 27 },
   { pin: 'D32', gpio: 32 },
   { pin: 'D33', gpio: 33 },
-  { pin: 'D34', gpio: 34 },
-  { pin: 'D35', gpio: 35 },
 ];
 
 /**
- * Updated 13-channel lighting assignment for U.S.S. Hong Kong NCC-2795.
+ * 13-channel lighting assignment for U.S.S. Hong Kong NCC-2795 without D34/D35.
  * Physical pin assignments can still be overridden dynamically from ESP32 on BLE connect.
  */
 export const COMMON_LED_ZONES: ReadonlyArray<
   Pick<LedChannelConfig, 'ch' | 'pin' | 'gpio' | 'role' | 'system'>
 > = [
-  { ch: 0, pin: 'D35', gpio: 35, role: 'PHOTON TORPEDOES', system: 'ORDNANCE' },
-  { ch: 1, pin: 'D34', gpio: 34, role: 'WARP NACELLE SB', system: 'PROPULSION' },
+  { ch: 0, pin: 'D2', gpio: 2, role: 'PHOTON TORPEDOES', system: 'ORDNANCE' },
+  { ch: 1, pin: 'D5', gpio: 5, role: 'WARP NACELLE SB', system: 'PROPULSION' },
   { ch: 2, pin: 'D33', gpio: 33, role: 'SAUCER INNER WINDOWS', system: 'HABITATION' },
   { ch: 3, pin: 'D32', gpio: 32, role: 'SAUCER UPPER CENTER LIGHT', system: 'HULL' },
   { ch: 4, pin: 'D27', gpio: 27, role: 'DEFLECTORS', system: 'DEFLECTOR' },
