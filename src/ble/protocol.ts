@@ -41,11 +41,6 @@ export const DEFAULT_SHIP_IDENTITY: ShipIdentity = {
   eraTag: 'NCC-2795',
 };
 
-/**
- * Usable output pins on the ESP32 board:
- * D2, D4, D5, D12, D13, D14, D15, D18, D19, D21, D22, D23, D25, D26, D27, D32, D33
- * Excluded: D34, D35, VP, VN (input-only), EN (reset/enable), RX0, TX0 (UART0/flash).
- */
 export const USABLE_LED_PINS: ReadonlyArray<{ pin: string; gpio: number }> = [
   { pin: 'D2', gpio: 2 },
   { pin: 'D4', gpio: 4 },
@@ -64,28 +59,30 @@ export const USABLE_LED_PINS: ReadonlyArray<{ pin: string; gpio: number }> = [
   { pin: 'D27', gpio: 27 },
   { pin: 'D32', gpio: 32 },
   { pin: 'D33', gpio: 33 },
+  { pin: 'D34', gpio: 34 },
+  { pin: 'D35', gpio: 35 },
 ];
 
 /**
- * 13-channel lighting assignment for U.S.S. Hong Kong NCC-2795.
+ * Updated 13-channel lighting assignment for U.S.S. Hong Kong NCC-2795.
  * Physical pin assignments can still be overridden dynamically from ESP32 on BLE connect.
  */
 export const COMMON_LED_ZONES: ReadonlyArray<
   Pick<LedChannelConfig, 'ch' | 'pin' | 'gpio' | 'role' | 'system'>
 > = [
-  { ch: 0, pin: 'D23', gpio: 23, role: 'PHOTON TORPEDOES', system: 'ORDNANCE' },
-  { ch: 1, pin: 'D22', gpio: 22, role: 'WARP NACELLE SB', system: 'PROPULSION' },
-  { ch: 2, pin: 'D21', gpio: 21, role: 'WARP NACELLE P', system: 'PROPULSION' },
-  { ch: 3, pin: 'D19', gpio: 19, role: 'WARP NACELLE UPPER FRONT', system: 'PROPULSION' },
-  { ch: 4, pin: 'D18', gpio: 18, role: 'SHUTTLE BAY', system: 'AUXILIARY' },
-  { ch: 5, pin: 'D4', gpio: 4, role: 'ENGINE WINDOWS', system: 'ENGINEERING' },
-  { ch: 6, pin: 'D32', gpio: 32, role: 'SAUCER UPPER CENTER LIGHT', system: 'HULL' },
-  { ch: 7, pin: 'D33', gpio: 33, role: 'SAUCER INNER WINDOWS', system: 'HABITATION' },
-  { ch: 8, pin: 'D25', gpio: 25, role: 'SAUCER SB STROBE', system: 'NAVIGATION' },
-  { ch: 9, pin: 'D26', gpio: 26, role: 'SAUCER P STROBE', system: 'NAVIGATION' },
-  { ch: 10, pin: 'D27', gpio: 27, role: 'DEFLECTORS', system: 'DEFLECTOR' },
-  { ch: 11, pin: 'D14', gpio: 14, role: 'IMPULSE SYSTEM', system: 'SUBLIGHT' },
-  { ch: 12, pin: 'D13', gpio: 13, role: 'FORWARD & REAR STROBES', system: 'NAVIGATION' },
+  { ch: 0, pin: 'D35', gpio: 35, role: 'PHOTON TORPEDOES', system: 'ORDNANCE' },
+  { ch: 1, pin: 'D34', gpio: 34, role: 'WARP NACELLE SB', system: 'PROPULSION' },
+  { ch: 2, pin: 'D33', gpio: 33, role: 'SAUCER INNER WINDOWS', system: 'HABITATION' },
+  { ch: 3, pin: 'D32', gpio: 32, role: 'SAUCER UPPER CENTER LIGHT', system: 'HULL' },
+  { ch: 4, pin: 'D27', gpio: 27, role: 'DEFLECTORS', system: 'DEFLECTOR' },
+  { ch: 5, pin: 'D26', gpio: 26, role: 'SAUCER P STROBE', system: 'NAVIGATION' },
+  { ch: 6, pin: 'D25', gpio: 25, role: 'SAUCER SB STROBE', system: 'NAVIGATION' },
+  { ch: 7, pin: 'D14', gpio: 14, role: 'IMPULSE SYSTEM', system: 'SUBLIGHT' },
+  { ch: 8, pin: 'D13', gpio: 13, role: 'FORWARD & REAR STROBES', system: 'NAVIGATION' },
+  { ch: 9, pin: 'D12', gpio: 12, role: 'ENGINE WINDOWS', system: 'ENGINEERING' },
+  { ch: 10, pin: 'D21', gpio: 21, role: 'WARP NACELLE P', system: 'PROPULSION' },
+  { ch: 11, pin: 'D19', gpio: 19, role: 'WARP NACELLE UPPER FRONT', system: 'PROPULSION' },
+  { ch: 12, pin: 'D18', gpio: 18, role: 'SHUTTLE BAY', system: 'AUXILIARY' },
 ];
 
 export function parsePinToGpio(pinLabel: string): number | null {
