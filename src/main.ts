@@ -73,7 +73,6 @@ channelTable.columns = [
   { key: 'brightness', label: 'LEVEL', sortable: true, align: 'end', mono: true },
 ];
 
-// Sidebar connection and main power events
 btnConnect.addEventListener('click', () => bleManager.connect());
 
 btnDisconnect.addEventListener('click', async () => {
@@ -97,12 +96,10 @@ btnPowerOff.addEventListener('click', () => {
   shipStore.getState().powerDownSequence();
 });
 
-// Alert condition events
 btnCondGreen.addEventListener('click', () => shipStore.getState().setAlertCondition('green'));
 btnCondYellow.addEventListener('click', () => shipStore.getState().setAlertCondition('yellow'));
 btnCondRed.addEventListener('click', () => shipStore.getState().setAlertCondition('red'));
 
-// Continuous warp throttle slider & impulse reset
 warpSlider.addEventListener('input', () => {
   const val = Number(warpSlider.value);
   void shipStore.getState().setWarpFactor(val);
@@ -117,7 +114,6 @@ btnImpulse.addEventListener('click', () => {
   void shipStore.getState().setWarpFactor(0);
 });
 
-// Auxiliary lighting & ordnance events
 btnWindows.addEventListener('click', () => shipStore.getState().toggleCabinWindows());
 btnStrobes.addEventListener('click', () => shipStore.getState().toggleNavStrobes());
 btnTorpArm.addEventListener('click', () => shipStore.getState().toggleTorpedoArm());
@@ -134,13 +130,11 @@ function syncUi(state: ShipState): void {
   const controlsEnabled = isLinked && state.mainPowerOn && !state.isPoweringUp;
   const { shipName, registry, eraTag } = state.ship;
 
-  // Vessel identity display
   document.title = `${shipName} ${registry} // EPS Control`;
   topBarText.textContent = `${shipName} // ${registry} // EPS ILLUMINATION CONTROL`;
   elbowTop.setAttribute('label', eraTag);
   elbowBottom.setAttribute('label', registry);
 
-  // Link status pill
   if (isLinked) {
     linkPill.setAttribute('status', 'nominal');
     linkPill.setAttribute('label', `ONLINE // ${state.deviceName ?? registry}`);
@@ -152,7 +146,6 @@ function syncUi(state: ShipState): void {
     linkPill.setAttribute('label', 'LINK OFFLINE');
   }
 
-  // Main power pill
   if (state.isPoweringUp) {
     reactorPill.setAttribute('status', 'warning');
     reactorPill.setAttribute('label', 'POWERING UP...');
@@ -164,7 +157,6 @@ function syncUi(state: ShipState): void {
     reactorPill.setAttribute('label', 'MAIN POWER OFF');
   }
 
-  // Alert condition & global theme
   if (state.alertCondition === 'red') {
     alertPill.setAttribute('status', 'alert');
     alertPill.setAttribute('label', 'RED ALERT // BATTLE STATIONS');
@@ -185,7 +177,6 @@ function syncUi(state: ShipState): void {
     setLcarsTheme('nemesis');
   }
 
-  // Error message
   if (state.errorMessage) {
     errorText.textContent = state.errorMessage;
     errorText.hidden = false;
@@ -193,14 +184,12 @@ function syncUi(state: ShipState): void {
     errorText.hidden = true;
   }
 
-  // Sidebar buttons
   btnConnect.toggleAttribute('disabled', isLinked || isConnecting);
   btnSim.toggleAttribute('disabled', isLinked || isConnecting);
   btnDisconnect.toggleAttribute('disabled', !isLinked);
   btnPowerOn.toggleAttribute('disabled', !isLinked || state.mainPowerOn || state.isPoweringUp);
   btnPowerOff.toggleAttribute('disabled', !isLinked || (!state.mainPowerOn && !state.isPoweringUp));
 
-  // Alert buttons
   btnCondGreen.toggleAttribute('disabled', !controlsEnabled);
   btnCondYellow.toggleAttribute('disabled', !controlsEnabled);
   btnCondRed.toggleAttribute('disabled', !controlsEnabled);
@@ -208,7 +197,6 @@ function syncUi(state: ShipState): void {
   btnCondYellow.toggleAttribute('active', state.mainPowerOn && state.alertCondition === 'yellow');
   btnCondRed.toggleAttribute('active', state.mainPowerOn && state.alertCondition === 'red');
 
-  // Continuous warp throttle & telemetry readouts
   warpSlider.disabled = !controlsEnabled;
   warpSlider.value = String(state.warpFactor);
   btnImpulse.toggleAttribute('disabled', !controlsEnabled);
@@ -219,9 +207,10 @@ function syncUi(state: ShipState): void {
       ? 'DRIVE: IMPULSE (0.0)'
       : `DRIVE: WARP ${state.warpFactor.toFixed(1)}`;
 
-  const stbdNacelle = state.channels[0];
-  const cycleMs = stbdNacelle
-    ? stbdNacelle.onMs + stbdNacelle.offMs + stbdNacelle.fadeMs * 2
+  // Channel 1 is Warp Nacelle SB (D22)
+  const sbNacelle = state.channels[1];
+  const cycleMs = sbNacelle
+    ? sbNacelle.onMs + sbNacelle.offMs + sbNacelle.fadeMs * 2
     : 0;
   const epsOutput = !state.mainPowerOn
     ? 0
@@ -241,7 +230,6 @@ function syncUi(state: ShipState): void {
   gaugeEps.setAttribute('value', String(epsOutput));
   gaugeField.setAttribute('value', String(fieldIntegrity));
 
-  // Auxiliary buttons
   btnWindows.toggleAttribute('disabled', !controlsEnabled);
   btnWindows.textContent = state.cabinWindowsOn ? 'HULL WINDOWS: ON' : 'HULL WINDOWS: OFF';
   btnWindows.toggleAttribute('active', state.cabinWindowsOn);
@@ -256,7 +244,6 @@ function syncUi(state: ShipState): void {
 
   btnTorpFire.toggleAttribute('disabled', !controlsEnabled || !state.torpedoArmed);
 
-  // Footer status
   if (!isLinked) {
     footerStatus.textContent = `${shipName} // ${registry} // SUBSPACE LINK OFFLINE`;
   } else if (state.isPoweringUp) {
@@ -271,7 +258,6 @@ function syncUi(state: ShipState): void {
     footerStatus.textContent = `${shipName} (${registry}) // ${driveLabel} // ${state.alertCondition.toUpperCase()} CONDITION`;
   }
 
-  // Update table rows with ship-specific pins and common zone roles
   channelTable.rows = Object.values(state.channels)
     .sort((a, b) => a.ch - b.ch)
     .map((cfg) => ({

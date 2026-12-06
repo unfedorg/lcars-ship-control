@@ -51,7 +51,7 @@ interface NacelleTimingProfile {
 export function computeWarpProfile(factor: number): NacelleTimingProfile {
   const clamped = Math.min(8, Math.max(0, factor));
   if (clamped <= 0) {
-    return { onMs: 0, offMs: 0, fadeMs: 0, brightness: 110 };
+    return { onMs: 0, offMs: 0, fadeMs: 0, brightness: 115 };
   }
 
   const t = clamped / 8;
@@ -198,22 +198,27 @@ export const shipStore = createStore<ShipState>((set, get) => {
       if (get().isPoweringUp || get().mainPowerOn) return;
       set({ isPoweringUp: true, errorMessage: null });
 
+      // Stage 1: Saucer inner windows (ch 7) & engine windows (ch 5)
       set({ cabinWindowsOn: true });
       await applyChannelPatches([
-        { ch: 6, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 210 },
-        { ch: 7, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 195 },
+        { ch: 7, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 205 },
+        { ch: 5, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 190 },
       ]);
       await wait(450);
 
+      // Stage 2: Saucer upper center light, shuttle bay, deflectors & strobes
       set({ navStrobesOn: true });
       await applyChannelPatches([
-        { ch: 4, mode: 'pulse', onMs: 400, offMs: 400, fadeMs: 300, brightness: 185 },
-        { ch: 5, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
-        { ch: 8, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
+        { ch: 6, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
+        { ch: 4, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 185 },
+        { ch: 10, mode: 'pulse', onMs: 350, offMs: 450, fadeMs: 300, brightness: 180 },
+        { ch: 8, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
         { ch: 9, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
+        { ch: 12, mode: 'strobe', onMs: 60, offMs: 1140, fadeMs: 0, brightness: 255 },
       ]);
       await wait(450);
 
+      // Stage 3: Impulse drive & warp nacelles standby
       set({
         mainPowerOn: true,
         isPoweringUp: false,
@@ -221,12 +226,11 @@ export const shipStore = createStore<ShipState>((set, get) => {
         alertCondition: 'green',
       });
       await applyChannelPatches([
-        { ch: 0, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 110 },
-        { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 110 },
-        { ch: 2, mode: 'pulse', onMs: 300, offMs: 900, fadeMs: 300, brightness: 130 },
-        { ch: 3, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
-        { ch: 10, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
-        { ch: 11, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
+        { ch: 11, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 225 },
+        { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 115 },
+        { ch: 2, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 115 },
+        { ch: 3, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 125 },
+        { ch: 0, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
       ]);
     },
 
@@ -260,18 +264,17 @@ export const shipStore = createStore<ShipState>((set, get) => {
       const clamped = Math.min(8, Math.max(0, Math.round(factor * 10) / 10));
       const profile = computeWarpProfile(clamped);
       const isWarp = clamped > 0;
+      const alertMode =
+        get().alertCondition === 'red'
+          ? 'pulse'
+          : get().alertCondition === 'yellow'
+            ? 'blink'
+            : 'solid';
 
       set({ warpFactor: clamped });
 
       await applyChannelPatches([
-        {
-          ch: 0,
-          mode: isWarp ? 'pulse' : 'solid',
-          onMs: profile.onMs,
-          offMs: profile.offMs,
-          fadeMs: profile.fadeMs,
-          brightness: profile.brightness,
-        },
+        // Warp Nacelle SB (ch 1), Warp Nacelle P (ch 2), Warp Nacelle Upper Front (ch 3)
         {
           ch: 1,
           mode: isWarp ? 'pulse' : 'solid',
@@ -282,35 +285,55 @@ export const shipStore = createStore<ShipState>((set, get) => {
         },
         {
           ch: 2,
-          mode: 'pulse',
-          onMs: isWarp ? profile.onMs : 300,
-          offMs: isWarp ? profile.offMs : 900,
-          fadeMs: isWarp ? profile.fadeMs : 300,
-          brightness: isWarp ? Math.min(255, profile.brightness + 15) : 130,
+          mode: isWarp ? 'pulse' : 'solid',
+          onMs: profile.onMs,
+          offMs: profile.offMs,
+          fadeMs: profile.fadeMs,
+          brightness: profile.brightness,
         },
         {
           ch: 3,
+          mode: isWarp ? 'pulse' : 'solid',
+          onMs: profile.onMs,
+          offMs: profile.offMs,
+          fadeMs: profile.fadeMs,
+          brightness: isWarp ? Math.min(255, profile.brightness + 10) : 125,
+        },
+        // Deflectors (ch 10): pulse at impulse, steady high output at warp
+        {
+          ch: 10,
+          mode: isWarp ? 'solid' : 'pulse',
+          onMs: isWarp ? 0 : 350,
+          offMs: isWarp ? 0 : 450,
+          fadeMs: isWarp ? 0 : 300,
+          brightness: isWarp ? Math.min(255, Math.round(170 + clamped * 10)) : 180,
+        },
+        // Impulse System (ch 11): brighter at impulse, reduced during warp
+        {
+          ch: 11,
           mode: 'solid',
           onMs: 0,
           offMs: 0,
           fadeMs: 0,
-          brightness: isWarp ? 65 : 220,
+          brightness: isWarp ? 70 : 225,
         },
-        {
-          ch: 4,
-          mode: isWarp ? 'off' : 'pulse',
-          onMs: isWarp ? 0 : 400,
-          offMs: isWarp ? 0 : 400,
-          fadeMs: isWarp ? 0 : 300,
-          brightness: isWarp ? 0 : 185,
-        },
+        // Engine Windows (ch 5): brighter under warp
         {
           ch: 5,
-          mode: isWarp ? 'solid' : 'off',
+          mode: 'solid',
           onMs: 0,
           offMs: 0,
           fadeMs: 0,
-          brightness: isWarp ? Math.min(255, Math.round(160 + clamped * 11)) : 0,
+          brightness: get().cabinWindowsOn ? (isWarp ? 240 : 190) : 0,
+        },
+        // Shuttle Bay (ch 4): keep alert blink if active
+        {
+          ch: 4,
+          mode: alertMode,
+          onMs: alertMode === 'blink' ? 400 : alertMode === 'pulse' ? 160 : 0,
+          offMs: alertMode === 'blink' ? 400 : alertMode === 'pulse' ? 180 : 0,
+          fadeMs: alertMode === 'pulse' ? 120 : 0,
+          brightness: alertMode === 'solid' ? 185 : 230,
         },
       ]);
     },
@@ -321,15 +344,18 @@ export const shipStore = createStore<ShipState>((set, get) => {
 
       if (condition === 'green') {
         await applyChannelPatches([
-          { ch: 10, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
+          { ch: 4, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 185 },
+          { ch: 6, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
         ]);
       } else if (condition === 'yellow') {
         await applyChannelPatches([
-          { ch: 10, mode: 'blink', onMs: 450, offMs: 450, fadeMs: 0, brightness: 210 },
+          { ch: 4, mode: 'blink', onMs: 400, offMs: 400, fadeMs: 0, brightness: 220 },
+          { ch: 6, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
         ]);
       } else {
         await applyChannelPatches([
-          { ch: 10, mode: 'pulse', onMs: 140, offMs: 160, fadeMs: 110, brightness: 255 },
+          { ch: 4, mode: 'blink', onMs: 180, offMs: 180, fadeMs: 0, brightness: 255 },
+          { ch: 6, mode: 'pulse', onMs: 140, offMs: 160, fadeMs: 110, brightness: 255 },
         ]);
       }
     },
@@ -342,11 +368,11 @@ export const shipStore = createStore<ShipState>((set, get) => {
       await applyChannelPatches([
         {
           ch: 8,
-          mode: next ? 'solid' : 'off',
-          onMs: 0,
-          offMs: 0,
+          mode: next ? 'strobe' : 'off',
+          onMs: next ? 55 : 0,
+          offMs: next ? 1445 : 0,
           fadeMs: 0,
-          brightness: next ? 220 : 0,
+          brightness: next ? 255 : 0,
         },
         {
           ch: 9,
@@ -356,30 +382,39 @@ export const shipStore = createStore<ShipState>((set, get) => {
           fadeMs: 0,
           brightness: next ? 255 : 0,
         },
+        {
+          ch: 12,
+          mode: next ? 'strobe' : 'off',
+          onMs: next ? 60 : 0,
+          offMs: next ? 1140 : 0,
+          fadeMs: 0,
+          brightness: next ? 255 : 0,
+        },
       ]);
     },
 
     toggleCabinWindows: async () => {
       if (!get().mainPowerOn) return;
       const next = !get().cabinWindowsOn;
+      const isWarp = get().warpFactor > 0;
       set({ cabinWindowsOn: next });
 
       await applyChannelPatches([
-        {
-          ch: 6,
-          mode: next ? 'solid' : 'off',
-          onMs: 0,
-          offMs: 0,
-          fadeMs: 0,
-          brightness: next ? 210 : 0,
-        },
         {
           ch: 7,
           mode: next ? 'solid' : 'off',
           onMs: 0,
           offMs: 0,
           fadeMs: 0,
-          brightness: next ? 195 : 0,
+          brightness: next ? 205 : 0,
+        },
+        {
+          ch: 5,
+          mode: next ? 'solid' : 'off',
+          onMs: 0,
+          offMs: 0,
+          fadeMs: 0,
+          brightness: next ? (isWarp ? 240 : 190) : 0,
         },
       ]);
     },
@@ -391,12 +426,12 @@ export const shipStore = createStore<ShipState>((set, get) => {
 
       await applyChannelPatches([
         {
-          ch: 11,
+          ch: 0,
           mode: next ? 'pulse' : 'off',
           onMs: next ? 150 : 0,
           offMs: next ? 350 : 0,
           fadeMs: next ? 200 : 0,
-          brightness: next ? 170 : 0,
+          brightness: next ? 180 : 0,
         },
       ]);
     },
@@ -405,17 +440,17 @@ export const shipStore = createStore<ShipState>((set, get) => {
       if (!get().mainPowerOn || !get().torpedoArmed) return;
 
       await applyChannelPatches([
-        { ch: 11, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 255 },
+        { ch: 0, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 255 },
       ]);
       await wait(160);
       await applyChannelPatches([
-        { ch: 11, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
+        { ch: 0, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
       ]);
       await wait(240);
 
       if (get().torpedoArmed && get().mainPowerOn) {
         await applyChannelPatches([
-          { ch: 11, mode: 'pulse', onMs: 150, offMs: 350, fadeMs: 200, brightness: 170 },
+          { ch: 0, mode: 'pulse', onMs: 150, offMs: 350, fadeMs: 200, brightness: 180 },
         ]);
       }
     },
