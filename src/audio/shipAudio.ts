@@ -1,21 +1,21 @@
 import { playLcarsSound, type LcarsSoundType } from '@no42-org/lcars-47';
+import torpedoSoundUrl from '../assets/audio/tng_torpedo_clean.mp3';
+import redAlertSoundUrl from '../assets/audio/tng_red_alert1.mp3';
+import keyOkSoundUrl from '../assets/audio/keyok3.mp3';
 
-let sharedAudioCtx: AudioContext | null = null;
+let redAlertAudio: HTMLAudioElement | null = null;
+let isRedAlertLooping = false;
 
-function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return null;
-
-  if (!sharedAudioCtx) {
-    sharedAudioCtx = new AudioCtx();
+function playOneShotAudio(url: string): void {
+  try {
+    const audio = new Audio(url);
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      // Ignore playback errors if blocked by browser autoplay policy
+    });
+  } catch {
+    // Ignore audio initialization errors
   }
-  if (sharedAudioCtx.state === 'suspended') {
-    void sharedAudioCtx.resume();
-  }
-  return sharedAudioCtx;
 }
 
 export function playUiPreset(preset: LcarsSoundType): void {
@@ -27,53 +27,49 @@ export function playUiPreset(preset: LcarsSoundType): void {
 }
 
 /**
- * Synthesize a classic photon torpedo launch sound (rising plasma sweep + punchy thump)
- * using Web Audio API with zero external audio files.
+ * Play the TNG LCARS key acknowledgement sound (keyok3.mp3).
+ */
+export function playKeyOkSound(): void {
+  playOneShotAudio(keyOkSoundUrl);
+}
+
+/**
+ * Play the TNG photon torpedo sound effect (tng_torpedo_clean.mp3).
  */
 export function playPhotonTorpedoSound(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+  playOneShotAudio(torpedoSoundUrl);
+}
 
-  const now = ctx.currentTime;
+/**
+ * Start looping the TNG Red Alert klaxon (tng_red_alert1.mp3) until cleared.
+ */
+export function startRedAlertLoop(): void {
+  if (isRedAlertLooping) return;
+  isRedAlertLooping = true;
 
-  // Sub-bass launch thump
-  const subOsc = ctx.createOscillator();
-  const subGain = ctx.createGain();
-  subOsc.type = 'sine';
-  subOsc.frequency.setValueAtTime(150, now);
-  subOsc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+  try {
+    if (!redAlertAudio) {
+      redAlertAudio = new Audio(redAlertSoundUrl);
+      redAlertAudio.loop = true;
+    }
+    redAlertAudio.currentTime = 0;
+    void redAlertAudio.play().catch(() => {
+      // Ignore playback errors if blocked by browser autoplay policy
+    });
+  } catch {
+    // Ignore audio initialization errors
+  }
+}
 
-  subGain.gain.setValueAtTime(0.001, now);
-  subGain.gain.linearRampToValueAtTime(0.45, now + 0.015);
-  subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+/**
+ * Stop and reset the looping Red Alert klaxon.
+ */
+export function stopRedAlertLoop(): void {
+  if (!isRedAlertLooping && !redAlertAudio) return;
+  isRedAlertLooping = false;
 
-  subOsc.connect(subGain);
-  subGain.connect(ctx.destination);
-  subOsc.start(now);
-  subOsc.stop(now + 0.4);
-
-  // Rising photon discharge sweep
-  const sweepOsc = ctx.createOscillator();
-  const filter = ctx.createBiquadFilter();
-  const sweepGain = ctx.createGain();
-
-  sweepOsc.type = 'sawtooth';
-  sweepOsc.frequency.setValueAtTime(220, now);
-  sweepOsc.frequency.exponentialRampToValueAtTime(1480, now + 0.14);
-  sweepOsc.frequency.exponentialRampToValueAtTime(420, now + 0.42);
-
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(600, now);
-  filter.frequency.exponentialRampToValueAtTime(2400, now + 0.16);
-  filter.Q.value = 3.2;
-
-  sweepGain.gain.setValueAtTime(0.001, now);
-  sweepGain.gain.linearRampToValueAtTime(0.22, now + 0.02);
-  sweepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-
-  sweepOsc.connect(filter);
-  filter.connect(sweepGain);
-  sweepGain.connect(ctx.destination);
-  sweepOsc.start(now);
-  sweepOsc.stop(now + 0.45);
+  if (redAlertAudio) {
+    redAlertAudio.pause();
+    redAlertAudio.currentTime = 0;
+  }
 }

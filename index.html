@@ -7,41 +7,40 @@
     <title>LCARS EPS Console</title>
   </head>
   <body>
-    <lcars-frame
-      id="main-frame"
-      theme="nemesis"
-      main-label="ENGINEERING & ILLUMINATION TELEMETRY"
-      sidebar-label="POWER & LINK CONTROLS"
-    >
-      <lcars-elbow
-        id="elbow-top"
-        slot="elbow-tl"
-        orientation="top-left"
-        heading="EPS-47"
-        label="NCC-2795"
-      ></lcars-elbow>
+    <div id="app-shell" class="app-shell">
+      <header class="lcars-header">
+        <div class="header-badge">
+          <span class="header-heading">EPS-47</span>
+          <span id="header-era" class="header-era">NCC-2795</span>
+        </div>
+        <div id="top-bar-text" class="header-title">
+          U.S.S. HONG KONG // NCC-2795 // EPS ILLUMINATION CONTROL
+        </div>
+      </header>
 
-      <div id="top-bar-text" slot="top-bar">U.S.S. HONG KONG // NCC-2795 // EPS ILLUMINATION CONTROL</div>
+      <div class="app-body">
+        <aside class="app-sidebar" aria-label="POWER &amp; LINK CONTROLS">
+          <div class="sidebar-label">POWER &amp; LINK CONTROLS</div>
+          <div class="sidebar-stack">
+            <lcars-button id="btn-connect" shape="rect" sound="none" color="primary">
+              CONNECT
+            </lcars-button>
+            <lcars-button id="btn-disconnect" shape="rect" sound="none" disabled>
+              DISCONNECT
+            </lcars-button>
+            <lcars-button id="btn-sim" shape="rect" sound="none" color="secondary">
+              SIMULATE
+            </lcars-button>
+            <lcars-button id="btn-power-on" shape="rect" sound="none" color="accent" disabled>
+              MAIN POWER ON
+            </lcars-button>
+            <lcars-button id="btn-power-off" shape="rect" sound="none" color="warning" disabled>
+              MAIN POWER OFF
+            </lcars-button>
+          </div>
+        </aside>
 
-      <div slot="sidebar" class="sidebar-stack">
-        <lcars-button id="btn-connect" shape="rect" sound="acknowledge" color="primary">
-          CONNECT
-        </lcars-button>
-        <lcars-button id="btn-disconnect" shape="rect" sound="deny" disabled>
-          DISCONNECT
-        </lcars-button>
-        <lcars-button id="btn-sim" shape="rect" sound="input" color="secondary">
-          SIMULATE
-        </lcars-button>
-        <lcars-button id="btn-power-on" shape="rect" sound="acknowledge" color="accent" disabled>
-          MAIN POWER ON
-        </lcars-button>
-        <lcars-button id="btn-power-off" shape="rect" sound="warning" color="warning" disabled>
-          MAIN POWER OFF
-        </lcars-button>
-      </div>
-
-      <div slot="main" class="main-stack">
+        <main class="main-stack" aria-label="ENGINEERING &amp; ILLUMINATION TELEMETRY">
         <!-- Subspace Link & Alert Condition -->
         <lcars-panel heading="SHIP STATUS & ALERT CONDITION" subtitle="BRIDGE / ENGINEERING SYNC">
           <div class="telemetry-row">
@@ -66,13 +65,13 @@
           </div>
 
           <div class="control-row">
-            <lcars-button id="btn-cond-green" sound="acknowledge" color="primary" disabled>
+            <lcars-button id="btn-cond-green" sound="none" color="primary" disabled>
               CONDITION GREEN
             </lcars-button>
-            <lcars-button id="btn-cond-yellow" sound="warning" color="warning" disabled>
+            <lcars-button id="btn-cond-yellow" sound="none" color="warning" disabled>
               YELLOW ALERT
             </lcars-button>
-            <lcars-button id="btn-cond-red" sound="alert" color="alert" disabled>
+            <lcars-button id="btn-cond-red" sound="none" color="alert" disabled>
               RED ALERT
             </lcars-button>
           </div>
@@ -135,7 +134,7 @@
           <div class="throttle-box">
             <div class="throttle-header">
               <span id="throttle-readout" class="throttle-label">DRIVE: IMPULSE (0.0)</span>
-              <lcars-button id="btn-impulse" sound="chirp" color="secondary" disabled>
+              <lcars-button id="btn-impulse" sound="none" color="secondary" disabled>
                 IMPULSE
               </lcars-button>
             </div>
@@ -167,13 +166,13 @@
         <!-- Hull, Navigation & Tactical Lighting -->
         <lcars-panel heading="AUXILIARY HULL & TACTICAL SYSTEMS" subtitle="INDEPENDENT SUBSYSTEMS">
           <div class="control-row">
-            <lcars-button id="btn-windows" sound="input" color="primary" disabled>
+            <lcars-button id="btn-windows" sound="none" color="primary" disabled>
               HULL WINDOWS: OFF
             </lcars-button>
-            <lcars-button id="btn-strobes" sound="input" color="secondary" disabled>
+            <lcars-button id="btn-strobes" sound="none" color="secondary" disabled>
               NAV STROBES: OFF
             </lcars-button>
-            <lcars-button id="btn-torp-arm" sound="warning" color="warning" disabled>
+            <lcars-button id="btn-torp-arm" sound="none" color="warning" disabled>
               TORPEDO BAY: SAFE
             </lcars-button>
             <lcars-button id="btn-torp-fire" sound="none" color="alert" disabled>
@@ -184,22 +183,22 @@
 
         <!-- Live Channel Allocation Matrix -->
         <lcars-panel heading="EPS CHANNEL ALLOCATION MATRIX" subtitle="DYNAMIC PIN MAPPING PER VESSEL">
-          <lcars-table
-            id="channel-table"
-            label="EPS LED Channel Allocation"
-            header-style="band"
-          ></lcars-table>
+          <div class="table-scroll">
+            <lcars-table
+              id="channel-table"
+              label="EPS LED Channel Allocation"
+              header-style="band"
+            ></lcars-table>
+          </div>
         </lcars-panel>
+        </main>
       </div>
 
-      <div slot="footer-readout" id="footer-status">U.S.S. HONG KONG // NCC-2795 // MAIN POWER OFF</div>
-      <lcars-elbow
-        id="elbow-bottom"
-        slot="elbow-bl"
-        orientation="bottom-left"
-        label="NCC-2795"
-      ></lcars-elbow>
-    </lcars-frame>
+      <footer class="lcars-footer">
+        <div id="footer-badge" class="footer-badge">NCC-2795</div>
+        <div id="footer-status" class="footer-status">U.S.S. HONG KONG // NCC-2795 // MAIN POWER OFF</div>
+      </footer>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

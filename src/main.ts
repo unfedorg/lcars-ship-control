@@ -4,7 +4,13 @@ import { setLcarsTheme } from '@no42-org/lcars-47';
 import './style.css';
 import { shipStore, type ShipState } from './store/shipStore';
 import { bleManager } from './ble/bleManager';
-import { playPhotonTorpedoSound, playUiPreset } from './audio/shipAudio';
+import {
+  playKeyOkSound,
+  playPhotonTorpedoSound,
+  playUiPreset,
+  startRedAlertLoop,
+  stopRedAlertLoop,
+} from './audio/shipAudio';
 
 interface ChannelTableRow {
   pin: string;
@@ -26,9 +32,8 @@ interface LcarsTableElement extends HTMLElement {
   rows: ChannelTableRow[];
 }
 
-const mainFrame = document.querySelector<HTMLElement>('#main-frame')!;
-const elbowTop = document.querySelector<HTMLElement>('#elbow-top')!;
-const elbowBottom = document.querySelector<HTMLElement>('#elbow-bottom')!;
+const headerEra = document.querySelector<HTMLElement>('#header-era')!;
+const footerBadge = document.querySelector<HTMLElement>('#footer-badge')!;
 const topBarText = document.querySelector<HTMLElement>('#top-bar-text')!;
 
 const linkPill = document.querySelector<HTMLElement>('#link-pill')!;
@@ -72,6 +77,14 @@ channelTable.columns = [
   { key: 'timing', label: 'ON / OFF / FADE (MS)', mono: true },
   { key: 'brightness', label: 'LEVEL', sortable: true, align: 'end', mono: true },
 ];
+
+document.addEventListener('click', (event) => {
+  const target = event.target as HTMLElement | null;
+  const btn = target?.closest('lcars-button');
+  if (!btn || btn.hasAttribute('disabled')) return;
+  if (btn.id === 'btn-cond-red' || btn.id === 'btn-torp-fire') return;
+  playKeyOkSound();
+});
 
 btnConnect.addEventListener('click', () => bleManager.connect());
 
@@ -132,8 +145,8 @@ function syncUi(state: ShipState): void {
 
   document.title = `${shipName} ${registry} // EPS Control`;
   topBarText.textContent = `${shipName} // ${registry} // EPS ILLUMINATION CONTROL`;
-  elbowTop.setAttribute('label', eraTag);
-  elbowBottom.setAttribute('label', registry);
+  headerEra.textContent = eraTag;
+  footerBadge.textContent = registry;
 
   if (isLinked) {
     linkPill.setAttribute('status', 'nominal');
@@ -161,20 +174,25 @@ function syncUi(state: ShipState): void {
     alertPill.setAttribute('status', 'alert');
     alertPill.setAttribute('label', 'RED ALERT // BATTLE STATIONS');
     alertPill.toggleAttribute('blink', true);
-    mainFrame.setAttribute('theme', 'contrast');
     setLcarsTheme('contrast');
   } else if (state.alertCondition === 'yellow') {
     alertPill.setAttribute('status', 'warning');
     alertPill.setAttribute('label', 'YELLOW ALERT');
     alertPill.toggleAttribute('blink', false);
-    mainFrame.setAttribute('theme', 'tng');
     setLcarsTheme('tng');
   } else {
     alertPill.setAttribute('status', 'nominal');
     alertPill.setAttribute('label', 'CONDITION GREEN');
     alertPill.toggleAttribute('blink', false);
-    mainFrame.setAttribute('theme', 'nemesis');
     setLcarsTheme('nemesis');
+  }
+
+  if (isLinked && state.mainPowerOn && state.alertCondition === 'red') {
+    document.documentElement.dataset.alertCondition = 'red';
+    startRedAlertLoop();
+  } else {
+    delete document.documentElement.dataset.alertCondition;
+    stopRedAlertLoop();
   }
 
   if (state.errorMessage) {
