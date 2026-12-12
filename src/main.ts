@@ -8,6 +8,7 @@ import {
   playKeyOkSound,
   playPhotonTorpedoSound,
   playUiPreset,
+  preloadShipAudio,
   startRedAlertLoop,
   stopRedAlertLoop,
 } from './audio/shipAudio';
@@ -288,5 +289,6 @@ function syncUi(state: ShipState): void {
     }));
 }
 
+void preloadShipAudio();
 syncUi(shipStore.getState());
 shipStore.subscribe(syncUi);
