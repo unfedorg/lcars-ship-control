@@ -11,6 +11,7 @@ export interface LedChannelConfig {
   offMs: number;
   fadeMs: number;
   brightness: number; // 0 - 255
+  minBrightness?: number; // 0 - 255 (floor for pulse mode)
 }
 
 export interface LedCommandPayload {
@@ -20,6 +21,7 @@ export interface LedCommandPayload {
   offMs: number;
   fadeMs: number;
   brightness: number;
+  minBrightness?: number;
 }
 
 export interface ShipConfigPayload {
@@ -108,6 +110,7 @@ export function parseShipConfigJson(rawJson: string): ShipConfigPayload | null {
 }
 
 export function encodeLedCommand(cfg: LedChannelConfig): string {
+  const minBrightness = Math.min(255, Math.max(0, Math.floor(cfg.minBrightness ?? 0)));
   const payload: LedCommandPayload = {
     ch: Math.max(0, Math.floor(cfg.ch)),
     mode: cfg.mode,
@@ -115,6 +118,7 @@ export function encodeLedCommand(cfg: LedChannelConfig): string {
     offMs: Math.max(0, Math.floor(cfg.offMs)),
     fadeMs: Math.max(0, Math.floor(cfg.fadeMs)),
     brightness: Math.min(255, Math.max(0, Math.floor(cfg.brightness))),
+    ...(minBrightness > 0 ? { minBrightness } : {}),
   };
   return JSON.stringify(payload);
 }

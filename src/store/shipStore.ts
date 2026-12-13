@@ -46,12 +46,13 @@ interface NacelleTimingProfile {
   offMs: number;
   fadeMs: number;
   brightness: number;
+  minBrightness: number;
 }
 
 export function computeWarpProfile(factor: number): NacelleTimingProfile {
   const clamped = Math.min(8, Math.max(0, factor));
   if (clamped <= 0) {
-    return { onMs: 0, offMs: 0, fadeMs: 0, brightness: 115 };
+    return { onMs: 0, offMs: 0, fadeMs: 0, brightness: 115, minBrightness: 0 };
   }
 
   const t = clamped / 8;
@@ -59,8 +60,9 @@ export function computeWarpProfile(factor: number): NacelleTimingProfile {
   const offMs = Math.round(920 - t * 835);
   const fadeMs = Math.round(360 - t * 315);
   const brightness = Math.round(165 + t * 90);
+  const minBrightness = Math.round(65 + t * 50);
 
-  return { onMs, offMs, fadeMs, brightness };
+  return { onMs, offMs, fadeMs, brightness, minBrightness };
 }
 
 function buildInitialChannels(
@@ -83,6 +85,7 @@ function buildInitialChannels(
       offMs: 0,
       fadeMs: 0,
       brightness: 0,
+      minBrightness: 0,
     };
   }
   return map;
@@ -116,6 +119,12 @@ export const shipStore = createStore<ShipState>((set, get) => {
         offMs: patch.offMs ?? base.offMs,
         fadeMs: patch.fadeMs ?? base.fadeMs,
         brightness: patch.brightness ?? base.brightness,
+        minBrightness:
+          patch.minBrightness !== undefined
+            ? patch.minBrightness
+            : patch.mode !== undefined && patch.mode !== 'pulse'
+              ? 0
+              : (base.minBrightness ?? 0),
       };
       updated[patch.ch] = merged;
       changedList.push(merged);
@@ -212,12 +221,12 @@ export const shipStore = createStore<ShipState>((set, get) => {
       // Stage 2: Saucer upper center light (ch 1), shuttle bay (ch 9), deflectors (ch 2) & strobes (ch 3, 4, 6)
       set({ navStrobesOn: true });
       await applyChannelPatches([
-        { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
+        { ch: 1, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
         { ch: 9, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 185 },
         { ch: 2, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 180 },
         { ch: 3, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
         { ch: 4, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
-        { ch: 6, mode: 'strobe', onMs: 55, offMs: 2000, fadeMs: 55, brightness: 255 },
+        { ch: 6, mode: 'strobe', onMs: 70, offMs: 2000, fadeMs: 70, brightness: 255 },
       ]);
       await wait(450);
 
@@ -285,6 +294,7 @@ export const shipStore = createStore<ShipState>((set, get) => {
           offMs: profile.offMs,
           fadeMs: profile.fadeMs,
           brightness: profile.brightness,
+          minBrightness: profile.minBrightness,
         },
         {
           ch: 11,
@@ -293,14 +303,16 @@ export const shipStore = createStore<ShipState>((set, get) => {
           offMs: profile.offMs,
           fadeMs: profile.fadeMs,
           brightness: profile.brightness,
+          minBrightness: profile.minBrightness,
         },
         {
           ch: 8,
-          mode: isWarp ? 'pulse' : 'solid',
-          onMs: profile.onMs,
-          offMs: profile.offMs,
-          fadeMs: profile.fadeMs,
+          mode: 'solid',
+          onMs: 0,
+          offMs: 0,
+          fadeMs: 0,
           brightness: isWarp ? Math.min(255, profile.brightness + 10) : 125,
+          minBrightness: 0,
         },
         {
           ch: 2,
@@ -344,12 +356,12 @@ export const shipStore = createStore<ShipState>((set, get) => {
       if (condition === 'green') {
         await applyChannelPatches([
           { ch: 9, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 185 },
-          { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
+          { ch: 1, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
         ]);
       } else if (condition === 'yellow') {
         await applyChannelPatches([
           { ch: 9, mode: 'blink', onMs: 400, offMs: 400, fadeMs: 0, brightness: 220 },
-          { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
+          { ch: 1, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
         ]);
       } else {
         await applyChannelPatches([
@@ -384,9 +396,9 @@ export const shipStore = createStore<ShipState>((set, get) => {
         {
           ch: 6,
           mode: next ? 'strobe' : 'off',
-          onMs: next ? 55 : 0,
+          onMs: next ? 70 : 0,
           offMs: next ? 2000 : 0,
-          fadeMs: next ? 55 : 0,
+          fadeMs: next ? 70 : 0,
           brightness: next ? 255 : 0,
         },
       ]);
