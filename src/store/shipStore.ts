@@ -214,10 +214,10 @@ export const shipStore = createStore<ShipState>((set, get) => {
       await applyChannelPatches([
         { ch: 1, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 220 },
         { ch: 9, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 185 },
-        { ch: 2, mode: 'pulse', onMs: 350, offMs: 450, fadeMs: 300, brightness: 180 },
+        { ch: 2, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 180 },
         { ch: 3, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
         { ch: 4, mode: 'strobe', onMs: 55, offMs: 1445, fadeMs: 0, brightness: 255 },
-        { ch: 6, mode: 'strobe', onMs: 60, offMs: 1140, fadeMs: 0, brightness: 255 },
+        { ch: 6, mode: 'strobe', onMs: 55, offMs: 2000, fadeMs: 55, brightness: 255 },
       ]);
       await wait(450);
 
@@ -304,10 +304,10 @@ export const shipStore = createStore<ShipState>((set, get) => {
         },
         {
           ch: 2,
-          mode: isWarp ? 'solid' : 'pulse',
-          onMs: isWarp ? 0 : 350,
-          offMs: isWarp ? 0 : 450,
-          fadeMs: isWarp ? 0 : 300,
+          mode: 'solid',
+          onMs: 0,
+          offMs: 0,
+          fadeMs: 0,
           brightness: isWarp ? Math.min(255, Math.round(170 + clamped * 10)) : 180,
         },
         {
@@ -384,9 +384,9 @@ export const shipStore = createStore<ShipState>((set, get) => {
         {
           ch: 6,
           mode: next ? 'strobe' : 'off',
-          onMs: next ? 60 : 0,
-          offMs: next ? 1140 : 0,
-          fadeMs: 0,
+          onMs: next ? 55 : 0,
+          offMs: next ? 2000 : 0,
+          fadeMs: next ? 55 : 0,
           brightness: next ? 255 : 0,
         },
       ]);
