@@ -93,6 +93,8 @@ function wait(ms: number): Promise<void> {
 }
 
 export const shipStore = createStore<ShipState>((set, get) => {
+  let torpedoFireSeq = 0;
+
   const applyChannelPatches = async (
     patches: Array<Partial<LedChannelConfig> & { ch: number }>
   ): Promise<void> => {
@@ -144,6 +146,7 @@ export const shipStore = createStore<ShipState>((set, get) => {
 
     setConnection: (status, deviceName = null) => {
       if (status === 'disconnected') {
+        torpedoFireSeq += 1;
         set({
           status: 'disconnected',
           deviceName: null,
@@ -235,6 +238,7 @@ export const shipStore = createStore<ShipState>((set, get) => {
     },
 
     powerDownSequence: async () => {
+      torpedoFireSeq += 1;
       const currentPins: Record<string, string> = {};
       for (const cfg of Object.values(get().channels)) {
         currentPins[String(cfg.ch)] = cfg.pin;
@@ -419,35 +423,27 @@ export const shipStore = createStore<ShipState>((set, get) => {
       const next = !get().torpedoArmed;
       set({ torpedoArmed: next });
 
-      await applyChannelPatches([
-        {
-          ch: 10,
-          mode: next ? 'pulse' : 'off',
-          onMs: next ? 150 : 0,
-          offMs: next ? 350 : 0,
-          fadeMs: next ? 200 : 0,
-          brightness: next ? 180 : 0,
-        },
-      ]);
+      if (!next && get().channels[10]?.mode !== 'off') {
+        torpedoFireSeq += 1;
+        await applyChannelPatches([
+          { ch: 10, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
+        ]);
+      }
     },
 
     fireTorpedo: async () => {
       if (!get().mainPowerOn || !get().torpedoArmed) return;
 
+      const seq = ++torpedoFireSeq;
       await applyChannelPatches([
         { ch: 10, mode: 'solid', onMs: 0, offMs: 0, fadeMs: 0, brightness: 255 },
       ]);
       await wait(160);
+      if (seq !== torpedoFireSeq) return;
+
       await applyChannelPatches([
         { ch: 10, mode: 'off', onMs: 0, offMs: 0, fadeMs: 0, brightness: 0 },
       ]);
-      await wait(240);
-
-      if (get().torpedoArmed && get().mainPowerOn) {
-        await applyChannelPatches([
-          { ch: 10, mode: 'pulse', onMs: 150, offMs: 350, fadeMs: 200, brightness: 180 },
-        ]);
-      }
     },
   };
 });
